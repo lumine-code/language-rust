@@ -1,3 +1,4 @@
+const { describe, beforeEach, it } = require("node:test");
 const path = require("path");
 
 describe("WASM Tree-sitter Rust grammar", () => {
@@ -6,6 +7,6 @@ describe("WASM Tree-sitter Rust grammar", () => {
   });
 
   it("passes grammar tests", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.rs"), /\/\//);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "sample.rs"), /\/\//);
   });
 });

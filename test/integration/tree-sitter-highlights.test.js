@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "rust-highlights.scm");
+const HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "rust-highlights.scm");
 
 describe("Rust Tree-sitter highlights", () => {
   let editor;
@@ -36,28 +38,34 @@ describe("Rust Tree-sitter highlights", () => {
     lines.push(") {}");
     await setUp(lines.join("\r\n"));
 
-    expect(editor.scopeDescriptorForBufferPosition([1, 2]).getScopesArray()).toContain(
-      "variable.parameter.function.rust",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, 2])
+        .getScopesArray()
+        .includes("variable.parameter.function.rust"),
     );
 
     const captures = await rawCaptures(3000, 3006);
     const parameters = captures.filter(
       (capture) => capture.name === "variable.parameter.function.rust",
     );
-    expect(captures.length).toBeLessThanOrEqual(20);
-    expect(parameters.length).toBe(6);
-    expect(
+    assert.ok(captures.length <= 20);
+    assert.equal(parameters.length, 6);
+    assert.equal(
       parameters.every(
         (capture) =>
           capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8").replaceAll("\r\n", "\n");
-    expect(query).toContain(
-      '(parameter\n  pattern: (_) @variable.parameter.function.rust\n  (#is? test.typeAt "parent.parent parameters"))',
+    assert.ok(
+      query.includes(
+        '(parameter\n  pattern: (_) @variable.parameter.function.rust\n  (#is? test.typeAt "parent.parent parameters"))',
+      ),
     );
-    expect(query).not.toContain("(parameters\n  (parameter");
+    assert.ok(!query.includes("(parameters\n  (parameter"));
   });
 
   it("keeps a large use list leaf-rooted with local tile captures", async () => {
@@ -68,21 +76,25 @@ describe("Rust Tree-sitter highlights", () => {
     lines.push("};");
     await setUp(lines.join("\r\n"));
 
-    expect(editor.scopeDescriptorForBufferPosition([1, 2]).getScopesArray()).toContain(
-      "keyword.control.rust",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, 2])
+        .getScopesArray()
+        .includes("keyword.control.rust"),
     );
 
     const captures = await rawCaptures(3000, 3006);
-    expect(captures.length).toBeLessThanOrEqual(24);
-    expect(
+    assert.ok(captures.length <= 24);
+    assert.equal(
       captures.every(
         (capture) =>
           capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).toContain('(#is? test.childOfType "use_list scoped_use_list")');
-    expect(query).not.toMatch(/\((?:scoped_)?use_list\s+\(self\)/);
+    assert.ok(query.includes('(#is? test.childOfType "use_list scoped_use_list")'));
+    assert.doesNotMatch(query, /\((?:scoped_)?use_list\s+\(self\)/);
   });
 });

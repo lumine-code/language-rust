@@ -1,13 +1,14 @@
+const { describe, before, after, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("rust editing settings", () => {
   let editor, pairingWasActive;
-  beforeAll(() => {
+  before(() => {
     pairingWasActive = lumine.packages.isPackageActive("bracket-matcher");
   });
-  afterAll(async () => {
+  after(async () => {
     if (!pairingWasActive) await lumine.packages.deactivatePackage("bracket-matcher");
   });
   beforeEach(async () => {
-    jasmine.useRealClock();
     editor = null;
     await lumine.packages.activatePackage("language-rust");
     await lumine.packages.activatePackage("bracket-matcher");
@@ -17,7 +18,7 @@ describe("rust editing settings", () => {
     editor ??= await lumine.workspace.open();
     editor.setGrammar(lumine.grammars.grammarForScopeName(scope));
     editor.setText(text);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
     editor.update({ autoIndent: false });
   }
   it("pairs valid punctuation without duplicating unsupported quote or escape characters", async () => {
@@ -29,9 +30,7 @@ describe("rust editing settings", () => {
       await start(scope, "");
       await editor.insertText(character, { autoIndent: false, autoDecreaseIndent: false });
       await editor.whenGrammarSettled();
-      expect(editor.getText())
-        .withContext(scope + " " + character)
-        .toBe(expected);
+      assert.equal(editor.getText(), expected, scope + " " + character);
     }
   });
   it("types comparisons without automatic angle actions while keeping angle matching configured", async () => {
@@ -39,11 +38,13 @@ describe("rust editing settings", () => {
     editor.setCursorBufferPosition([0, Infinity]);
     await editor.insertText("<", { autoIndent: false, autoDecreaseIndent: false });
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("left <");
-    expect(
-      lumine.config.get("bracket-matcher.autocompleteCharacters", {
-        scope: editor.getRootScopeDescriptor(),
-      }),
-    ).toContain("<>");
+    assert.equal(editor.getText(), "left <");
+    assert.ok(
+      lumine.config
+        .get("bracket-matcher.autocompleteCharacters", {
+          scope: editor.getRootScopeDescriptor(),
+        })
+        .includes("<>"),
+    );
   });
 });
